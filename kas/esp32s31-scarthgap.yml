@@ -1,0 +1,66 @@
+# Experimental build-only S31 integration. This is not an LmP/OSTree OTA image.
+# Run only on an approved remote builder in the reviewed project container.
+# Keep the existing Scarthgap base/BSP pins; never move other machine profiles.
+header:
+  version: 14
+  includes:
+    - base.yml
+    - bsp.yml
+    - dynamicdevices.yml
+
+machine: esp32s31-dd
+distro: esp-tiny
+target: esp-image-core
+
+repos:
+  meta-dynamicdevices:
+    url: https://github.com/DynamicDevices/meta-dynamicdevices.git
+    commit: 53924be9cfbb4d66ddb1dcffe051c2d3b5b802c8
+    path: build/layers/meta-dynamicdevices
+
+  meta-dynamicdevices-bsp:
+    url: https://github.com/DynamicDevices/meta-dynamicdevices-bsp.git
+    commit: 83e9f3ee35a3e898dc6a1657ee0961334ecfaa56
+    path: build/layers/meta-dynamicdevices/meta-dynamicdevices-bsp
+
+  lmp-tools:
+    commit: 068c4566306efbca6cc8749c07decc4a8e9a2625
+
+  meta-yocto:
+    layers:
+      meta-poky:
+
+  # This optional prebuilt target-Rust layer rejects RV32 at parse time.
+  # The tiny S31 image uses OE-core's source-built native Rust where required.
+  # Keep the existing non-S31 profiles unchanged; do not mask failing recipes.
+  meta-rust-bin:
+    layers:
+      .: disabled
+
+  meta-dynamicdevices-distro:
+    url: https://github.com/DynamicDevices/meta-dynamicdevices-distro.git
+    # Match the superproject's existing distro gitlink, not a newer kiosk branch.
+    commit: f8dd4611c9060d380ffff601f4446e89e237ffc4
+    path: build/layers/meta-dynamicdevices/meta-dynamicdevices-distro
+
+  meta-espressif:
+    url: https://github.com/espressif/meta-espressif.git
+    commit: cacbd8d38aaf55ba04180fc5d73b7a05364d5dac
+    path: build/layers/meta-espressif
+    patches:
+      scarthgap-s31:
+        repo: meta-dynamicdevices-bsp
+        path: patches/meta-espressif/0001-scarthgap-s31-integration.patch
+
+local_conf_header:
+  esp32s31-experimental:
+    # Cache mounts are part of the approved remote container contract.
+    # Candidates can read shared sstate but cannot write protected cache data.
+    |
+    DL_DIR = "/cache/downloads"
+    SSTATE_DIR = "${TOPDIR}/../sstate-candidate"
+    SSTATE_MIRRORS = "file://.* file:///cache/sstate/PATH"
+    BB_NUMBER_THREADS = "4"
+    PARALLEL_MAKE = "-j4"
+    # Preserve the approved standalone build's native disk/inode guards.
+    BB_DISKMON_DIRS = "STOPTASKS,${TMPDIR},10G,100K STOPTASKS,${DL_DIR},10G,100K HALT,${TMPDIR},2G,10K HALT,${DL_DIR},2G,10K"
