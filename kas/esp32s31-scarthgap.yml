@@ -20,7 +20,7 @@ repos:
 
   meta-dynamicdevices-bsp:
     url: https://github.com/DynamicDevices/meta-dynamicdevices-bsp.git
-    commit: 7c3a3f2e1ba7799561f2747a06def3fb5c02cd70
+    commit: 72ce60f817cea64a4706d5a7b7102ca0201daa7d
     path: build/layers/meta-dynamicdevices/meta-dynamicdevices-bsp
 
   lmp-tools:
